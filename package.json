@@ -4,19 +4,23 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k \"vite\" \"node --watch server/index.js\"",
+    "dev": "concurrently -k \"vite\" \"node --watch server/payathon.js\"",
     "build": "vite build",
-    "start": "node server/index.js",
+    "start": "node server/payathon.js",
+    "merchant": "node merchant/index.js",
+    "agent": "node bin/agent-tender.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "verify": "npm test && npm run build"
   },
   "dependencies": {
+    "alipay-sdk": "^4.14.0",
     "@fontsource/ibm-plex-mono": "^5.2.6",
     "@fontsource/ibm-plex-sans": "^5.2.6",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "lucide-react": "^0.468.0",
+    "pg": "^8.16.3",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
   },

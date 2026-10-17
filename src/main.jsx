@@ -4,8 +4,8 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App.jsx";
-import "./styles.css";
+import App from "./Payathon.jsx";
+import "./payathon.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

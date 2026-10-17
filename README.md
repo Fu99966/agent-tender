@@ -1,257 +1,87 @@
-# Agent Tender：AI 智能体采购招标市场
+# Agent Tender 2.0：会比价的 AI 服务采购 Agent
 
-> 主 Agent 发布带预算的任务，多家拥有可验证身份的 Agent 密封报价，系统按照价格、信誉和交付速度自动选标，并在所有者批准的 Kite Agent Passport 会话内使用稳定币结算。
+**参赛方向：PAYATHON 2026 · Machine Pay。** 用户提出企业公开信息研究需求并设定人民币预算；采购 Agent 向多家独立服务商询价，按价格、信誉与交付速度确定中标方，核对 HTTP 402 账单，在用户确认付款后获取报告与交易审计记录。
 
-- **黑客松赛道：** Make It Agent-Payable
-- **Sponsor：** Kite AI
-- **产品形态：** 双语 Web App + Agent API
-- **核心技术：** Kite Agent Passport、Passkey spending session、USDC、x402 / MPP、可验证收据
-- **在线 Demo：** [https://ibfdbx.vnxt.cc](https://ibfdbx.vnxt.cc)
+> 当前可完整运行的是**演示模式**，三家供应商和付款均为模拟。仓库提供真实商户接入模板，但尚未配置独立商户的支付宝应用、服务 ID、密钥及真实研究服务，因此不声称已产生真实支付宝交易。
 
-## 项目亮点
+- 在线静态演示：[https://ibfdbx.vnxt.cc](https://ibfdbx.vnxt.cc)
+- 支付宝协议：[Machine Pay 产品接入指南](https://aipay.alipay.com/docs/ai-receive/MACHINE_PAY.html)
+- 技术说明：[docs/TECHNICAL.md](docs/TECHNICAL.md)
+- 参赛提交文案：[docs/HACKATHON_SUBMISSION.md](docs/HACKATHON_SUBMISSION.md)
+- 演示视频脚本：[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)
 
-Agent Tender 不是一个“让 AI 帮人点支付按钮”的钱包助手，而是面向 Agent-to-Agent 商业的采购协议原型。它把五个通常割裂的步骤连接成一条可审计执行链：
+## 功能
 
-1. **可验证身份：** 采购方和供应方都以 Passport Agent 身份参与市场。
-2. **所有者治理：** 人类设置预算、单笔上限、有效期和选择权重。
-3. **自主竞争：** 多家供应方提交价格、信誉和交付时间，系统确定性选标。
-4. **机器支付：** 中标后由已批准的 spending session 调用付费端点。
-5. **完整追溯：** 页面保存 session、供应方身份、支付参考、金额和交付结果。
+1. 输入企业、研究问题、最高预算和价格 / 信誉 / 速度权重。
+2. 三家演示商户返回同规格报价；服务端排除超预算、过期或不可用报价，并公开各项得分。没有成交记录的商户显示“暂无数据”，评分时使用中性值 50。
+3. 自动冻结中标报价。商户的付费接口返回 `402` 和 `Payment-Needed`；采购端逐项检查收款商户、服务 ID、金额、资源 ID、订单有效期。
+4. 演示模式使用模拟凭证完成交付，界面始终显示“模拟支付”。真实模式仅在商户通过 `alipay.aipay.agent.payment.verify` 核验 `Payment-Proof` 后标为“商户核验通过”。
+5. 展示报告、来源链接、订单引用和事件时间线；网页支持简体中文与英文。
 
-## 可运行 Demo
+## 安装与运行
 
-默认 `mock` 模式不需要钱包或 API Key，一次点击即可展示完整流程：
+需要 Node.js 20+ 和 npm。PowerShell：
 
-在线体验：[https://ibfdbx.vnxt.cc](https://ibfdbx.vnxt.cc)。vnext 为静态托管，在线版在 API 不可用时自动启用浏览器端 mock；真实 Kite Passport 会话与支付仍通过本地 `KITE_MODE=live` 模式运行。
-
-- 中英文一键切换，默认简体中文
-- 三家已验证供应方竞标同一份市场研究任务
-- 所有者实时调整价格、信誉、交付速度权重
-- 身份与预算资格过滤、透明评分和自动授标
-- 模拟供应方先返回 HTTP `402 Payment Required`
-- 采购方携带模拟支付授权重试，成功后取得交付物
-- 展示 session、x402、USDC、交易参考和交付校验信息
-- 独立“审计”页面回放整条执行链
-
-`live` 模式会调用本机安装的 `kpass`：网页创建真实 spending session，展示 Passport 审批链接，用户用 Passkey 批准后，网页自动检查状态并调用真实 x402 / MPP 服务。
-
-> `mock` 收据会在界面标记为 Demo，不代表真实链上付款。只有 `KITE_MODE=live` 的 Passport 返回结果才是 Sponsor 实网证据。
-
-## 快速开始
-
-环境要求：Node.js 20+、npm。
-
-```bash
+```powershell
 git clone https://github.com/Fu99966/agent-tender.git
 cd agent-tender
 npm install
-cp .env.example .env
-npm run dev
-```
-
-Windows PowerShell 复制环境文件：
-
-```powershell
 Copy-Item .env.example .env
 npm run dev
 ```
 
-打开 [http://localhost:5173](http://localhost:5173)。点击“运行自主招标”即可完成 Demo。
+打开 [http://localhost:5173](http://localhost:5173)。`npm run dev` 同时启动 Vite 与 Express API（端口 8787）。不设置 `DATABASE_URL` 时使用内存存储，重启后任务会丢失；设置 PostgreSQL 连接串后自动创建 `tenders` 表。
 
-生产构建：
+生产构建及服务：
 
-```bash
+```powershell
 npm run build
 npm start
 ```
 
-打开 [http://localhost:8787](http://localhost:8787)。
+打开 [http://localhost:8787](http://localhost:8787)。在线 vnext 入口是静态构建，连接不到 API 时自动切换到浏览器内的**静态演示**，不会触发真实支付。
 
-## 接入 Kite Agent Passport
+测试：`npm test`；构建与测试：`npm run verify`。
 
-### 1. 安装 CLI
-
-Windows PowerShell：
+## 采购 Agent CLI
 
 ```powershell
-irm https://cli.gokite.ai/install.ps1 | iex
+npm run agent -- create "示例企业" "整理公开业务信息与近期动态，并附可核查来源" 3.00
 ```
 
-macOS / Linux：
+输出任务 ID 和一次性的 `TENDER_TOKEN`。在当前终端设置该 token 后：
 
-```bash
-curl -fsSL https://agentpassport.ai/install.sh | bash
+```powershell
+$env:TENDER_TOKEN="上一步输出的 token"
+npm run agent -- quotes <任务ID>
+npm run agent -- award <任务ID>
+npm run agent -- prepare <任务ID>
+npm run agent -- demo-pay <任务ID>
+npm run agent -- status <任务ID>
 ```
 
-确认安装：
+演示模式的 `demo-pay` 仅模拟支付。真实或沙箱模式下，`prepare` 输出核对后的 `Payment-Needed`，买方必须使用[支付宝官方买方付款能力](https://aipay.alipay.com/wallet-guide)获得**用户确认**和 `Payment-Proof`，再经标准输入提交给 `complete`。不要把付款凭证放入命令参数、网页表单、代码仓库或日志。
 
-```bash
-kpass --version
-ksearch --version
-```
+## 接入真实商户
 
-### 2. 登录并注册采购 Agent
+三家独立商户应分别部署 `merchant/index.js`，各自持有支付宝应用、收款身份、服务 ID、报价签名密钥及研究报告服务。模板提供：
 
-在 Agent Tender 项目目录中完成 Passport 登录，因为 CLI 会保存项目级 Agent 状态：
+- `GET /capabilities`：商户能力与价格信息。
+- `POST /quote`：生成 Ed25519 签名报价。
+- `POST /deliver`：首次返回 402 账单；收到 `Payment-Proof` 后调用官方支付验证接口，核对金额、订单、资源及交易号，取得报告并调用履约确认接口。
 
-```bash
-kpass login init --email you@example.com --output json
-kpass login verify --login-id <LOGIN_ID> --code <8位验证码> --output json
-kpass agent:register --type procurement-agent --output json
-kpass status --output json
-```
+每家商户设置不同的 `MERCHANT_ID`、`SELLER_ID`、`SERVICE_ID`、`QUOTE_PRIVATE_KEY`、`ALIPAY_APP_ID`、`ALIPAY_PRIVATE_KEY`、`ALIPAY_PUBLIC_KEY`、`REPORT_API_URL` 和 `DATABASE_URL`。`QUOTE_PRIVATE_KEY` 对应的公钥注册在采购平台的 `SUPPLIERS_JSON` 中。详情见 [.env.example](.env.example) 和[技术说明](docs/TECHNICAL.md)。没有真实商户配置时，不能开启有效真实交易。
 
-首次注册用户应先创建 Passport、点击邮件验证链接并设置 Passkey。详细步骤见 [Kite Agent Passport](https://docs.gokite.ai/kite-agent-passport)。
+平台配置 `PAYMENT_MODE=sandbox` 或 `PAYMENT_MODE=live`、`DATABASE_URL`、`SUPPLIERS_JSON` 后才会请求独立商户。商户 URL 必须是 HTTPS，商户 `SELLER_ID` 必须不同。前端通过 `VITE_API_BASE_URL` 指向采购 API。首版款项直接付给中标商户，平台不声称自动抽佣或分账。
 
-### 3. 为 Passport 钱包充值
+## 安全与现有限制
 
-在 [Passport Dashboard](https://agentpassport.ai/) 使用 **Add Funds** 购买 USDC，或通过 **Receive / Kite Bridge** 把资产桥接到 Passport 钱包。充值后检查：
+- 预算以整数分保存；任务用随机 owner token 授权，服务端只保存其 SHA-256 摘要。真实部署应通过 HTTPS、反向代理限流和密钥管理服务保护商户及平台。
+- 报价签名由采购平台核验；支付宝账单签名应由官方买方支付能力校验。平台只比较账单和冻结报价，不冒充支付宝验签。
+- 平台不保存原始 `Payment-Proof`。支付核验由收款商户调用支付宝官方接口完成；平台记录的是**商户返回的脱敏核验结果**。
+- 尚无独立商户凭证，也未完成支付宝沙箱与实网端到端验证。真实研究报告必须由商户配置的 `REPORT_API_URL` 提供，演示报告中的企业及来源是虚构样本。
+- 旧版 Kite Passport 原型文件保留在仓库中供历史参考，不参与当前 PAYATHON 入口构建。
 
-```bash
-kpass wallet address --output json
-kpass wallet balance --output json
-```
+## 技术栈
 
-### 4. 选择付费供应服务
-
-使用 Kite 服务目录查找 x402 / MPP 服务：
-
-```bash
-ksearch services list --query research --output json
-ksearch services get --service-id <SERVICE_ID> --output json
-```
-
-`.env.example` 默认给出当前目录中的 Parallel x402 搜索端点作为示例。也可以换成自己的供应方 Agent 端点：
-
-```dotenv
-KITE_MODE=live
-PORT=8787
-KITE_SUPPLIER_URL=https://parallelmpp.dev/api/search
-KITE_SUPPLIER_METHOD=POST
-KITE_SUPPLIER_BODY={"query":"Compare Base, Arbitrum and Optimism across TVL momentum, fee revenue and protocol risk"}
-```
-
-Windows 如果 `kpass` 未进入当前进程的 PATH，可显式配置：
-
-```dotenv
-KPASS_BIN=C:\Users\YOUR_NAME\.kpass\bin\kpass.exe
-```
-
-### 5. 运行真实支付流程
-
-```bash
-npm run dev
-```
-
-网页点击“运行自主招标”后：
-
-1. Agent Tender 选出中标供应方。
-2. 服务端调用 `kpass agent:session create`，约束 USDC、总预算、单笔上限和两小时 TTL。
-3. 页面显示 Passport 审批链接并每三秒检查一次状态。
-4. 所有者使用 Passkey 批准会话。
-5. 服务端调用 `kpass agent:session execute` 请求付费服务。
-6. Passport 自动处理 x402 / MPP 支付协商并返回服务结果与付款凭证。
-7. 页面生成审计收据，不伪造 CLI 未返回的交易哈希或证明字段。
-
-Agent Tender 当前使用的 session 命令结构：
-
-```bash
-kpass agent:session create \
-  --task-summary "Settle RFP-2026-0714: ETH L2 Market Intelligence Pack" \
-  --max-amount-per-tx 5.8 \
-  --max-total-amount 10 \
-  --ttl 2h \
-  --assets USDC \
-  --no-interactive \
-  --output json
-```
-
-## 核心架构
-
-```mermaid
-flowchart LR
-  O["所有者预算与采购策略"] --> B["采购方 Agent + Passport"]
-  B --> R["招标编排器"]
-  R --> S1["供应 Agent A"]
-  R --> S2["供应 Agent B"]
-  R --> S3["供应 Agent C"]
-  S1 --> E["身份/预算过滤 + 评分"]
-  S2 --> E
-  S3 --> E
-  E --> K["Kite spending session"]
-  K --> P["Passkey 所有者审批"]
-  P --> X["中标方 x402 / MPP 端点"]
-  X --> C["USDC 结算与机器交付"]
-  C --> A["审计收据"]
-```
-
-| 层级 | 技术 | 职责 |
-|---|---|---|
-| Web 产品 | React 19 + Vite | 双语招标控制台、策略调节、审批和审计 |
-| Agent API | Express 5 | RFP 编排、session 状态机、错误处理 |
-| 决策引擎 | 纯 JavaScript | 身份/预算过滤与确定性加权评分 |
-| Sponsor 适配 | `kpass` / `ksearch` | Passport 身份、钱包、会话、发现和支付 |
-| 支付协议 | x402 / MPP | HTTP 原生机器支付和服务交付 |
-
-## API
-
-| 方法 | 端点 | 作用 |
-|---|---|---|
-| `GET` | `/api/health` | 服务与运行模式状态 |
-| `GET` | `/api/demo` | 采购任务、供应方和 Passport 状态 |
-| `POST` | `/api/tenders/score` | 过滤并排列合格报价 |
-| `POST` | `/api/tenders/settle` | 授标并创建 spending session |
-| `POST` | `/api/tenders/settle/complete` | 检查 Passkey 审批并完成付款 |
-| `POST` | `/api/suppliers/:id/deliver` | Demo x402 challenge 与机器交付 |
-
-## 测试与验收
-
-```bash
-npm run verify
-```
-
-测试覆盖：
-
-- 未验证供应方与超预算报价过滤
-- 不同所有者权重改变中标结果
-- 无合格报价时不授标
-- 中英文切换与变量插值
-- Windows `kpass` 路径覆盖
-- 当前多链钱包响应解析
-- 真实收据缺少交易哈希时不伪造数据
-- Vite 生产构建
-
-## 项目结构
-
-```text
-src/App.jsx                  双语招标、审批和审计界面
-src/i18n.js                  简体中文 / 英文词典
-server/index.js              API 与异步审批状态机
-server/kiteAdapter.js        Passport、钱包、session 和支付适配
-server/scoring.js            确定性采购评分引擎
-server/demoData.js           RFP 与供应 Agent Demo 数据
-docs/TECHNICAL.md            中文技术说明
-docs/DEMO_SCRIPT.md          2–3 分钟产品视频脚本
-docs/HACKATHON_SUBMISSION.md 可直接粘贴的提交内容
-```
-
-## 当前边界
-
-- Demo 供应方身份和信誉为固定样例；生产版本需要 Passport challenge、签名报价和持久化信誉。
-- mock 模式验证 402 challenge/retry，但不移动真实资金。
-- live 模式需要已登录、已充值且完成 Passkey 的 Passport，以及可访问的付费端点。
-- 当前内存中的待审批招标会在服务重启后清空；生产版本应使用数据库和幂等键。
-- 供应方交付结果目前只展示摘要；下一版将加入独立验收 Agent、里程碑付款和争议处理。
-
-## 提交材料
-
-- [技术说明](docs/TECHNICAL.md)
-- [2–3 分钟演示脚本](docs/DEMO_SCRIPT.md)
-- [黑客松提交文案](docs/HACKATHON_SUBMISSION.md)
-- [Kite Agent Passport 文档](https://docs.gokite.ai/kite-agent-passport)
-- [Kite CLI Reference](https://docs.gokite.ai/kite-agent-passport/cli-reference)
-- [Kite Service Provider Guide](https://docs.gokite.ai/kite-agent-passport/service-provider-guide)
-
-## License
-
-MIT
+React 19、Vite、Express 5、PostgreSQL、支付宝 Node SDK、Vitest。详见[架构与迭代计划](docs/TECHNICAL.md)。
